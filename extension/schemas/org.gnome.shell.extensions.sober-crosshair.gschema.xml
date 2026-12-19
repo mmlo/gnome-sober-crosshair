@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<schemalist>
+  <schema id="org.gnome.shell.extensions.sober-crosshair" path="/org/gnome/shell/extensions/sober-crosshair/">
+    <key name="toggle-crosshair" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;x']</default>
+      <summary>Toggle crosshair visibility</summary>
+    </key>
+    <key name="toggle-mode" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;m']</default>
+      <summary>Switch between window-center and pointer-follow mode</summary>
+    </key>
+    <key name="cycle-color" type="as">
+      <default>['&lt;Super&gt;&lt;Alt&gt;c']</default>
+      <summary>Cycle crosshair color preset</summary>
+    </key>
+  </schema>
+</schemalist>

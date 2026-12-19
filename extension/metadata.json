@@ -1,0 +1,9 @@
+{
+  "uuid": "sober-crosshair@mmlo.github.io",
+  "name": "Sober Crosshair Overlay",
+  "description": "Click-through, HiDPI-aware vector crosshair overlay for Sober/Roblox on GNOME Wayland (works in fullscreen F11, Shift Lock window-center mode, and free-aim pointer mode).",
+  "settings-schema": "org.gnome.shell.extensions.sober-crosshair",
+  "shell-version": ["45", "46", "47", "48", "49", "50", "51"],
+  "url": "https://github.com/mmlo/gnome-sober-crosshair",
+  "version": 1
+}

@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Sober Crosshair (Toggle)
+Comment=Toggle the sharp HiDPI crosshair overlay for Sober/Roblox on GNOME Wayland
+Exec=sober-crosshair --toggle
+Icon=find-location-symbolic
+Terminal=false
+Categories=Game;Utility;

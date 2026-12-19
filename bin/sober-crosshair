@@ -1,0 +1,180 @@
+#!/usr/bin/python3
+"""CLI helper to control the Sober Crosshair Overlay GNOME Shell extension."""
+
+import argparse
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+EXT_UUID = "sober-crosshair@mmlo.github.io"
+CONFIG_PATH = Path.home() / ".config/sober-crosshair/config.json"
+
+DEFAULTS = {
+    "enabled": True,
+    "only_in_sober": True,
+    "mode": "window-center",
+    "style": "cross-dot",
+    "color": "#00ff66",
+    "outline_color": "#080808",
+    "size": "medium",
+    "windowed_offset_y": 0,
+    "offset_x": 0,
+    "offset_y": 0,
+}
+
+COLOR_MAP = {
+    "green": "#00ff66",
+    "cyan": "#00f5ff",
+    "yellow": "#ffe600",
+    "magenta": "#ff2bd6",
+    "red": "#ff2e2e",
+    "white": "#ffffff",
+}
+
+
+def load_config():
+    try:
+        raw = json.loads(CONFIG_PATH.read_text(encoding="utf-8"))
+        if not isinstance(raw, dict):
+            raw = {}
+    except (OSError, json.JSONDecodeError):
+        raw = {}
+    return DEFAULTS | {k: v for k, v in raw.items() if k in DEFAULTS}
+
+
+def save_config(cfg):
+    CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
+    CONFIG_PATH.write_text(json.dumps(cfg, indent=2) + "\n", encoding="utf-8")
+
+
+def ensure_extension_enabled():
+    res = subprocess.run(
+        ["gnome-extensions", "info", EXT_UUID],
+        text=True,
+        capture_output=True,
+        check=False,
+    )
+    if res.returncode == 0 and (
+        "Enabled: No" in res.stdout or "Habilitada: Não" in res.stdout
+    ):
+        subprocess.run(["gnome-extensions", "enable", EXT_UUID], check=False)
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="Control Sober Crosshair Overlay on GNOME Shell."
+    )
+    parser.add_argument("--toggle", action="store_true", help="Toggle crosshair on/off")
+    parser.add_argument("--on", action="store_true", help="Enable crosshair")
+    parser.add_argument("--off", action="store_true", help="Disable crosshair")
+    parser.add_argument(
+        "--mode",
+        choices=["center", "window-center", "pointer", "toggle"],
+        help="Set positioning mode",
+    )
+    parser.add_argument(
+        "--style",
+        choices=["cross-dot", "cross", "dot", "circle-dot"],
+        help="Set crosshair style",
+    )
+    parser.add_argument(
+        "--color",
+        help="Color (#RRGGBB or green, cyan, yellow, magenta, red, white)",
+    )
+    parser.add_argument(
+        "--size",
+        choices=["small", "medium", "large"],
+        help="Set crosshair size",
+    )
+    parser.add_argument(
+        "--only-sober",
+        choices=["on", "off"],
+        help="Show only when Sober/Roblox is focused",
+    )
+    parser.add_argument("--offset-x", type=int, help="Global horizontal offset in pixels")
+    parser.add_argument("--offset-y", type=int, help="Global vertical offset in pixels")
+    parser.add_argument(
+        "--windowed-offset-y",
+        type=int,
+        help="Vertical offset in windowed mode (pixels)",
+    )
+    parser.add_argument(
+        "--status",
+        action="store_true",
+        help="Show GNOME extension status and current configuration",
+    )
+    args = parser.parse_args()
+
+    if args.status:
+        info = subprocess.run(
+            ["gnome-extensions", "info", EXT_UUID],
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+        if info.stdout.strip():
+            print(info.stdout.strip())
+        if info.stderr.strip():
+            print(info.stderr.strip(), file=sys.stderr)
+        print("--- config.json ---")
+        print(json.dumps(load_config(), indent=2))
+        return 0
+
+    ensure_extension_enabled()
+    cfg = load_config()
+
+    no_action = not any([
+        args.toggle,
+        args.on,
+        args.off,
+        args.mode,
+        args.style,
+        args.color,
+        args.size,
+        args.only_sober,
+        args.offset_x is not None,
+        args.offset_y is not None,
+        args.windowed_offset_y is not None,
+    ])
+
+    if args.toggle or no_action:
+        cfg["enabled"] = not cfg["enabled"]
+    if args.on:
+        cfg["enabled"] = True
+    if args.off:
+        cfg["enabled"] = False
+    if args.mode:
+        if args.mode == "toggle":
+            cfg["mode"] = "pointer" if cfg["mode"] == "window-center" else "window-center"
+        elif args.mode == "center":
+            cfg["mode"] = "window-center"
+        else:
+            cfg["mode"] = args.mode
+    if args.style:
+        cfg["style"] = args.style
+    if args.color:
+        c = COLOR_MAP.get(args.color.lower(), args.color.lower())
+        if len(c) == 7 and c.startswith("#"):
+            cfg["color"] = c
+        else:
+            print(f"Invalid color: {args.color}", file=sys.stderr)
+            return 2
+    if args.size:
+        cfg["size"] = args.size
+    if args.only_sober:
+        cfg["only_in_sober"] = args.only_sober == "on"
+    if args.offset_x is not None:
+        cfg["offset_x"] = max(-300, min(300, args.offset_x))
+    if args.offset_y is not None:
+        cfg["offset_y"] = max(-300, min(300, args.offset_y))
+    if args.windowed_offset_y is not None:
+        cfg["windowed_offset_y"] = max(-200, min(200, args.windowed_offset_y))
+
+    save_config(cfg)
+    print(json.dumps(cfg, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
